@@ -40,6 +40,7 @@ def quietest(loudness, lo, hi, target=None):
 
 def find_cuts(ends, loudness, total, min_len, max_len, search):
     """Cut positions as video frame numbers. `total` is the audio length in frames (float)."""
+    pause = np.median(loudness) - 30  # well below normal speech
     cuts, start = [], 0
     while True:
         remaining = total - start
@@ -51,16 +52,24 @@ def find_cuts(ends, loudness, total, min_len, max_len, search):
         if remaining <= max_len and (target is None or total - target < min_len):
             return cuts
 
+        def best_spot(lo, hi, target=None):
+            # Don't leave a tiny last chunk
+            hi = int(min(hi, total - min_len / 2, np.ceil(total) - 1))
+            lo = min(max(int(np.ceil(lo)), start + 1), hi)
+            return quietest(loudness, lo, hi, target)
+
         if target is not None:
-            lo = max(start + min_len / 2, target - search)
-            hi = min(start + max_len, target + search)
+            # Whisper also ends subtitles mid-sentence, where there is no pause. Take the first
+            # end that has a real pause, or the quietest one if none does.
+            options = [e for e in long_enough if total - e >= min_len] or [target]
+            spots = [
+                best_spot(max(start + min_len / 2, e - search), min(start + max_len, e + search), e)
+                for e in options
+            ]
+            start = next((s for s in spots if loudness[s] <= pause), min(spots, key=lambda s: loudness[s]))
         else:
             # No usable sentence end (one very long subtitle, or a bad SRT): use any pause
-            lo, hi = start + min_len, start + max_len
-        # Don't leave a tiny last chunk
-        hi = int(min(hi, total - min_len / 2, np.ceil(total) - 1))
-        lo = min(max(int(np.ceil(lo)), start + 1), hi)
-        start = quietest(loudness, lo, hi, target)
+            start = best_spot(start + min_len, start + max_len)
         cuts.append(start)
 
 
