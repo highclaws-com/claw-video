@@ -7,6 +7,8 @@ Voice cloning with Fish Audio Drama 3. See `README.md` for setup and flags. Run 
 
 - **English only.** Write every `[...]` emotion or delivery tag in English, even when the speech is
   Chinese: `[nervous, low voice] 触须突然一麻`, not `[紧张，压低声音] 触须突然一麻`.
+- **Never use `[whisper]`**, or any other tag that asks for whispering. It sounds off with this
+  voice. If a script arrives with one, replace it with a spoken emotion such as `[tense, urgent]`.
 - If a script arrives with Chinese tags, translate the tags before generating. Don't change the
   spoken text.
 

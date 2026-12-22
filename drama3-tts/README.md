@@ -109,15 +109,16 @@ can go anywhere in a paragraph and affects the speech that follows it:
 ```text
 [complaining, slightly angry] 你去哪里了，why you come back so late!
 
-[whisper] 这件事千万别告诉别人。
+[serious, tense] 这件事千万别告诉别人。
 
 算了，[sighs] 就这样吧。[laughs]
 ```
 
 - **Write tags in English only**, even when the speech is Chinese.
+- **Never use `[whisper]`** or any other whispering tag. It sounds off with this voice.
 - **What can go in a tag:** free-form English descriptions, such as
   `[complaining, slightly angry]` or `[shouting very angrily]`. Short event tags work too, e.g.
-  `[sighs]`, `[laughs]`, `[whisper]`, `[pause]`, `[emphasis]`.
+  `[sighs]`, `[laughs]`, `[pause]`, `[emphasis]`.
 - **Scope:** a tag affects the paragraph it's in, because each blank-line-separated paragraph is
   generated on its own. To use an emotion again in a later paragraph, write the tag again.
 - **Long paragraphs:** Drama 3 cuts any paragraph over about 300 bytes (about 100 Chinese
