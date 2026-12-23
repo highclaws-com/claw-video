@@ -26,7 +26,7 @@ Keep three locations strictly separated:
 <project-dir>/
 ├── inputs/                 # Read-only copies of approved WAV, script TXT, and verified data/benchmark notes
 ├── public/
-│   ├── audio/              # Byte-identical copy of the approved master WAV
+│   ├── audio/              # Byte-identical copy of the approved master WAV, or of the per-line WAVs
 │   ├── subtitles/          # Corrected, verified SRT
 │   ├── screen/             # Silent full-frame 1920x1080 extracted MP4 excerpts
 │   ├── stills/             # Optional reference-artwork PNG insets only
@@ -119,6 +119,16 @@ Do not limit the cut to repeated close-ups of the final output. Inspect **all** 
 - When showing in-progress workflow footage whose live token/cost counters are still climbing, never imply those mid-run numbers are final; clearly label any overlaid final benchmark metrics as completed-run totals.
 - Prefer distinct recorded takes at `1.0×` native speed over repeating zoomed loops. Avoid overlapping source frame intervals across cuts unless a deliberate, labeled exception is documented.
 
+### Private information check
+
+Do this for every clip before rendering, and again on the rendered video.
+
+- Look for invite codes, API keys, tokens, email addresses, private chats and channel names, terminals, server logs, and notifications. Check browser tabs, sidebars, and taskbars too, not only the main subject.
+- Check the first and last second of each clip frame by frame. Desktop and window-switch flashes usually hide there.
+- Cut the frames if the edit doesn't need them. Otherwise cover the spot for the whole time it is visible. Put the cover inside the same layer as the video, so it moves with any zoom.
+- Covering private information is the one exception to the rule above against painting things out.
+- The cover exists only in the edit. The source clip still shows the information, so don't publish that clip. List anything found when handing over the video.
+
 ### Frame-accurate visual & motion screening
 
 1. Extract lightweight browse frames (e.g., 4 fps at `640×360` into `.work/<reel-index>/`) and build timestamped contact sheets to scan every reel visually.
@@ -130,6 +140,14 @@ Do not limit the cut to repeated close-ups of the final output. Inspect **all** 
 ---
 
 ## 3. Timeline, Audio, and Subtitle Anchoring
+
+### Story order: hook and content first
+
+- Open with a short hook: the most striking moment or the main question, in one line.
+- Go straight into the real content, such as the result, the gameplay, or the comparison.
+- Put the boring parts later: experiment settings, prompts, tools, model configuration, and how the test was run. Keep them short.
+- If viewers need a setting early to understand what they see, use one short line or an on-screen tag, and leave the details for later.
+- Plan this order in the script, before the voice is generated. If an approved script opens with the settings, suggest a new order instead of changing it silently.
 
 ### Exact master WAV clock
 
@@ -152,7 +170,34 @@ Do not limit the cut to repeated close-ups of the final output. Inspect **all** 
    } as const;
    ```
    Always round up (`Math.ceil`) so the end of the narration is never clipped.
-4. Keep the approved WAV at `from={0}` as the **only** unmuted audio track. Every extracted screen MP4 must be silent (`-an`), and the optional avatar `<OffthreadVideo>` must be `muted`.
+4. Keep the approved WAV at `from={0}`. The optional avatar `<OffthreadVideo>` must always be `muted`. Extract screen MP4s silent (`-an`) unless their recorded sound is wanted (see "Recorded game sound" below).
+
+### Per-line voice (when lines move to fit the picture)
+
+Use this instead of one master WAV when each line has to land on a moment in its clip.
+
+1. Copy the per-line files (`chunk_NNN.wav`) byte-identically to `public/audio/`. Don't trim them or change their speed.
+2. Give each line a start time relative to its clip, and mount each one in its own `<Sequence>`:
+   ```ts
+   // `at` is in seconds from the start of the clip on the timeline. `lengths` holds the WAV durations.
+   export const voices = timeline.flatMap((s) => s.voice.map((v) => ({
+     file: `audio/chunk_${String(v.p).padStart(3, '0')}.wav`,
+     from: s.from + Math.round(v.at * fps),
+     frames: Math.ceil(lengths[v.p] * fps),
+   })));
+   ```
+3. Set `durationInFrames` from the end of the timeline, not from a WAV.
+4. Check that every line is used once, in order, that lines don't talk over each other, and that no line is cut off by the end of the video.
+
+### Recorded game sound
+
+Keep it when it adds to the scene, but the voice always comes first.
+
+- Extract those clips with their audio instead of `-an`.
+- Measure each clip's mean volume (`ffmpeg -i <clip> -af volumedetect -vn -f null -`) and bring them all to the same level.
+- Turn the game sound down while the voice plays, with short ramps on both sides. About -23 dB in the gaps and -31 dB under the voice worked with a voice at about -15 dB.
+- Mute it during freezes, and fade a few frames at each cut to avoid clicks.
+- Transcribe the final mix to confirm every line is still clear, then have a person check the balance by ear.
 
 ### Subtitle sourcing, correction, and alignment
 
@@ -166,7 +211,8 @@ Do not limit the cut to repeated close-ups of the final output. Inspect **all** 
    - Note: if Whisper word-timestamp alignment hits a Triton/Python AST mismatch on GPU, fall back to CPU DTW while keeping model inference on GPU.
 3. **Verify alignment quantitatively (`review/alignment.json`):**
    - Scan 10 ms non-overlapping RMS energy windows on the master WAV to find quiet pauses (e.g., `< -39 dBFS` for `≥ 80 ms`) and verify cue starts land inside pauses or within ~100 ms of Whisper word onsets for interior splits.
-4. **Render subtitles in Remotion:**
+4. **If voice lines were moved, move their subtitles too.** `speech.srt` is timed to `speech.wav`, so it no longer fits. Each cue starts at its line's start on the timeline plus the cue's time inside that line. Shift the SRT again whenever clips, freezes, or lines move.
+5. **Render subtitles in Remotion:**
    - Parse `public/subtitles/<voice>.srt` with `@remotion/captions` `parseSrt`, guarded by `delayRender` / `continueRender` and `fetch(..., {cache: 'no-store'})`.
    - Use a half-open millisecond lookup: `ms >= item.startMs && ms < item.endMs` where `ms = (frame * 1000) / fps`.
    - Convert cue timestamps to timeline cut frames with a consistent helper:
@@ -174,6 +220,35 @@ Do not limit the cut to repeated close-ups of the final output. Inspect **all** 
      export const frameAt = (sec: number) =>
        sec === 0 ? 0 : Math.ceil(sec * videoConfig.fps - 1e-7);
      ```
+
+### How to freeze a clip
+
+Use a freeze (stop-frame) when the voice runs longer than its clip.
+
+1. **Try moving things first.** Shift the voice line within the clip, or use more live footage. Freeze only for the time still missing.
+2. **Pick the frame on purpose.** Good choices are the last calm frame before an action, so the action lands on its word when the clip resumes, or a screen that is already still (terminal, dialog, title), where the freeze barely shows. Avoid motion blur, flashes, and half-finished transitions.
+3. **Keep it short.** Aim for under about 6 s. For longer gaps, split the freeze in two or add live footage.
+4. **Split the clip into play → hold → play.** Resume on the frame right after the frozen one, so no footage is skipped or repeated:
+   ```tsx
+   // n = source frame to freeze, clipFps = the clip's own frame rate, fps = composition frame rate.
+   // Aiming at the middle of the source frame keeps 29.97 fps clips off the neighbouring frame.
+   const frozen = Math.floor(((n + 0.5) / clipFps) * fps);
+
+   <Sequence durationInFrames={frozen + 1}>
+     <OffthreadVideo src={src} />
+   </Sequence>
+   <Sequence from={frozen + 1} durationInFrames={holdFrames}>
+     <Freeze frame={0}>
+       <OffthreadVideo src={src} trimBefore={frozen} muted />
+     </Freeze>
+   </Sequence>
+   <Sequence from={frozen + 1 + holdFrames} durationInFrames={clipFrames - frozen - 1}>
+     <OffthreadVideo src={src} trimBefore={frozen + 1} />
+   </Sequence>
+   ```
+   `clipFrames` is the clip length in composition frames. To freeze the last frame, use `n = nb_frames - 1` and leave out the final `<Sequence>`.
+5. **Keep long freezes alive.** On gameplay or artwork, add a slow push-in (up to about 4%) and ease it back when the clip resumes. Leave text screens still.
+6. **Check the result.** Look at the frames just before, during, and after each freeze, and confirm the action lands on the intended word.
 
 ### Avatar slot & subtitle safe zone
 
@@ -238,6 +313,8 @@ Follow these visual rules for automated edits unless the user explicitly asks fo
 ## 5. Extraction, Manifest, and Automated Verification Pipeline
 
 ### Step A — Deterministic clip & still extraction (`scripts/prepare-media.py`)
+
+The checks below assume one master WAV and silent clips. With per-line voice or recorded game sound, compare the duration with the end of the timeline, check each line's hash and start time, and expect an audio stream and unmuted video on the clips that keep their sound.
 
 Drive extraction purely from `review/sources.json` and `src/media.json`:
 
@@ -310,9 +387,23 @@ Run Playwright against the live Remotion Studio URL (`http://127.0.0.1:<port>/<C
    - Assert every cut, every extracted motion clip, and every unique caption renders during continuous real-time playback.
    - Compute median and p95 `|audio.currentTime - frame / fps|` across all sampled playback frames and assert p95 `< 0.15 s` (typically ~`20 ms` median / ~`70 ms` p95 with `acceptableTimeShiftInSeconds={0.075}`).
 
+### Quick v1 checklist
+
+For a first version made only for review, this shorter list is enough. Run Steps A–E in full for the final version.
+
+1. Every clip and voice line is used, in order. The picture has no gaps, and no lines talk over each other.
+2. Type checking passes, and stills from every clip show no overlay or subtitle covering something important.
+3. The rendered file decodes without errors, with the expected size, frame rate, and duration.
+4. Frames at each key moment show the action landing on its word.
+5. A transcript of the final mix contains every line.
+6. The private information check passes on the rendered video.
+7. The handoff says which full checks were skipped.
+
 ---
 
 ## 6. Final LongCat Avatar Attachment & Render Handoff
+
+> **If voice lines were moved, don't use an avatar made from the original `speech.wav`.** It will be out of sync. Lock the edit first, then build a voice-only WAV of the full video length: silence, with each line at its start time and no game sound. Save it as `output.<run-id>/output/speech.wav` before running `gen.sh` for that run. `gen.sh` then skips TTS and makes the avatar from it, and the avatar starts at frame 0 as below. If the timing changes later, make the avatar again.
 
 While editing proceeds in `<project-dir>`, LongCat generates the talking avatar asynchronously via `gen.sh` on `yetiarch` (typically `640 × 608` H.264 at `25 fps` with embedded AAC audio, concatenated into `<avatar-run-dir>/output/final_video.mp4`).
 
@@ -376,4 +467,4 @@ npx remotion render src/index.ts <CompositionId> output/<final-name>.mp4
 ```
 
 - Keep `public/subtitles/<voice>.srt` alongside the hard-subbed MP4 if soft/selectable subtitles are also needed.
-- Verify the rendered output with `ffprobe` (expected `1920 × 1080`, `60 fps`, exact duration matching the master WAV, stereo/mono audio stream present) before any external handoff or publication.
+- Verify the rendered output with `ffprobe` (expected `1920 × 1080`, `60 fps`, exact duration matching the master WAV or the end of the timeline, stereo/mono audio stream present) before any external handoff or publication.
