@@ -148,8 +148,15 @@ echo "=========================================="
 echo "Concatenating all chunks into final video"
 echo "=========================================="
 pushd "$OUTPUT_DIR"
-printf "file '%s'\n" smart_chunk_*_out/ai2v_demo_1_low_vram.mp4 > concat_list.txt
-ffmpeg -y -f concat -safe 0 -i concat_list.txt -c copy final_video.mp4
+# Copy only the pictures and take the sound from the chunk WAVs. Each clip's AAC audio carries a few
+# ms of encoder padding, so joining those tracks makes the sound drift later at every join.
+rm -f concat_list.txt concat_audio_list.txt
+for CHUNK_VIDEO in smart_chunk_*_out/ai2v_demo_1_low_vram.mp4; do
+	echo "file '$CHUNK_VIDEO'" >> concat_list.txt
+	echo "file '${CHUNK_VIDEO%%_out/*}.wav'" >> concat_audio_list.txt
+done
+ffmpeg -y -f concat -safe 0 -i concat_list.txt -f concat -safe 0 -i concat_audio_list.txt \
+	-map 0:v -map 1:a -c:v copy -c:a aac -ar 48000 -b:a 192k final_video.mp4
 popd
 
 echo "Done! The final video is at $OUTPUT_DIR/final_video.mp4"
