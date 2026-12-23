@@ -15,5 +15,6 @@ Voice cloning with Fish Audio Drama 3. See `README.md` for setup and flags. Run 
 ## Pipeline
 
 - Put the script in `drama3-tts/input-long.txt` and generate into `output/`, using the TTS step in
-  `gen.sh`. Don't create separate run folders or custom scripts.
+  `gen.sh`. Don't write custom scripts for this.
+- To keep a run separate, use an `output.<run-id>/` folder, as described in `AUTOEDIT.md`.
 - `gen.sh` carries on into avatar generation. If only TTS is wanted, stop after its TTS step.
