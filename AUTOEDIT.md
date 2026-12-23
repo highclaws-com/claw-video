@@ -119,15 +119,14 @@ Do not limit the cut to repeated close-ups of the final output. Inspect **all** 
 - When showing in-progress workflow footage whose live token/cost counters are still climbing, never imply those mid-run numbers are final; clearly label any overlaid final benchmark metrics as completed-run totals.
 - Prefer distinct recorded takes at `1.0×` native speed over repeating zoomed loops. Avoid overlapping source frame intervals across cuts unless a deliberate, labeled exception is documented.
 
-### Private information check
+### Real desktops and sensitive information
 
-Do this for every clip before rendering, and again on the rendered video.
+**Don't be afraid to show the user's real screen.** The user wants a grounded, authentic feeling on purpose, and reviews the final video before publishing.
 
-- Look for invite codes, API keys, tokens, email addresses, private chats and channel names, terminals, server logs, and notifications. Check browser tabs, sidebars, and taskbars too, not only the main subject.
-- Check the first and last second of each clip frame by frame. Desktop and window-switch flashes usually hide there.
-- Cut the frames if the edit doesn't need them. Otherwise cover the spot for the whole time it is visible. Put the cover inside the same layer as the video, so it moves with any zoom.
-- Covering private information is the one exception to the rule above against painting things out.
-- The cover exists only in the edit. The source clip still shows the information, so don't publish that clip. List anything found when handing over the video.
+- Keep real desktops, terminals, logs, chats, file paths, browser tabs, and account names in the picture. Don't cut, blur, cover, or avoid footage only because it looks private.
+- Holding on a real desktop is fine when it helps the story, for example to show that a remote connection works.
+- Cover or cut something only when the user asks.
+- At handoff, list what is visible with timestamps, so the user can decide during the review. Put anything that gives access, such as keys, tokens, passwords, or invite codes, at the top of the list.
 
 ### Frame-accurate visual & motion screening
 
@@ -396,7 +395,7 @@ For a first version made only for review, this shorter list is enough. Run Steps
 3. The rendered file decodes without errors, with the expected size, frame rate, and duration.
 4. Frames at each key moment show the action landing on its word.
 5. A transcript of the final mix contains every line.
-6. The private information check passes on the rendered video.
+6. The handoff lists any sensitive information visible in the video, with timestamps.
 7. The handoff says which full checks were skipped.
 
 ---
