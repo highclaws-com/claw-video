@@ -406,6 +406,12 @@ For a first version made only for review, this shorter list is enough. Run Steps
 
 While editing proceeds in `<project-dir>`, LongCat generates the talking avatar asynchronously via `gen.sh` on `yetiarch` (typically `640 × 608` H.264 at `25 fps` with embedded AAC audio, concatenated into `<avatar-run-dir>/output/final_video.mp4`).
 
+### 0. GPU cooldown pacing
+
+- Pace the LongCat renders: after each rendered clip, wait about 20 minutes (`COOLDOWN=1200` seconds) before starting the next one so GPUs 0/1/3/4 cool down — aim for roughly 40 °C before the next piece starts.
+- `gen.sh` stays unchanged. Pacing belongs in the run wrapper (e.g. `run.<name>/avatar_loop.sh` sets `COOLDOWN` and waits between pieces).
+- Render only the avatar pieces the edit actually shows; a run that fails a check repeats only the missing piece.
+
 ### 1. Check completion read-only
 
 ```bash
